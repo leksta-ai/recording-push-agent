@@ -1,0 +1,38 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag equals AGENT_VERSION
+        run: |
+          version="$(sed -n 's/^AGENT_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' leksta-recording-push.sh | head -n1)"
+          test -n "$version" || { echo "AGENT_VERSION not found"; exit 1; }
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match v$version"; exit 1
+          fi
+
+      - name: Checksums
+        run: sha256sum leksta-recording-push.sh > SHA256SUMS
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: leksta-recording-push.sh
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" leksta-recording-push.sh SHA256SUMS \
+            --title "$GITHUB_REF_NAME" --generate-notes
