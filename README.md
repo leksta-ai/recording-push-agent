@@ -35,11 +35,13 @@ The service unit sets:
 For each new recording the agent sends one HTTPS `POST` with:
 
 - the audio file bytes;
-- the file name (base name only, no directory path);
+- the file name (base name only, no directory path) in the form field `original_path` and in the upload file name;
 - the SHA-256 of the file (header `X-Content-SHA256`);
 - the push token (header `Authorization: Bearer ...`).
 
 Nothing else is sent. The agent does not read call metadata from the PBX.
+Connections use TLS 1.2 or newer. An optional private CA (`CA_FILE`) and client
+certificate (`CLIENT_CERT`, `CLIENT_KEY`) can be set in the env file.
 
 ## Verify a download
 

@@ -46,11 +46,20 @@ sudo bash leksta-recording-push.sh install
 ```
 
 This creates the user `leksta-push`, writes the config template
-`/etc/leksta/recording-push.env`, and starts the systemd timer. After install, the
+`/etc/leksta/recording-push.env`, and starts the systemd timer (every 30 seconds). After install, the
 service runs as `leksta-push`, not as root.
 
-Edit `/etc/leksta/recording-push.env`: set the agent URL, the push token and
-`RECORDINGS_DIR`.
+Edit `/etc/leksta/recording-push.env` (owner `root`, group `leksta-push`, mode `0640`):
+set `LEKSTA_URL`, `LEKSTA_TOKEN` and `RECORDINGS_DIR`. Then run the install command again
+so the service sandbox picks up the recordings folder. The same applies after you
+change `RECORDINGS_DIR` or `DELETE_AFTER_UPLOAD` later.
+
+If the PBX has no systemd, install writes the file `/etc/cron.d/leksta-recording-push`, which runs the agent every
+minute as `leksta-push`.
+
+Private CA or mutual TLS (optional): set `CA_FILE`, `CLIENT_CERT` and `CLIENT_KEY` in the
+env file. Install makes those files readable by the group `leksta-push` only, and leaves
+a file that is already world-readable unchanged.
 
 ## 5. Test
 
@@ -69,8 +78,8 @@ moved and the token is kept. Check the installed version with
 ## Uninstall
 
 ```bash
-sudo systemctl disable --now leksta-recording-push.timer
-sudo rm -f /etc/systemd/system/leksta-recording-push.* /usr/local/bin/leksta-recording-push
+sudo systemctl disable --now leksta-recording-push.timer   # skip on a host without systemd
+sudo rm -f /etc/systemd/system/leksta-recording-push.* /etc/cron.d/leksta-recording-push /usr/local/bin/leksta-recording-push
 sudo systemctl daemon-reload
 sudo rm -rf /etc/leksta/recording-push.env /var/lib/leksta-push /var/lib/leksta-recording-push
 sudo userdel leksta-push
